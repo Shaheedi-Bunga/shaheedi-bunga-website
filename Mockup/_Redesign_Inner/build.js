@@ -4,7 +4,11 @@
      <!--@head title="…"-->               doctype, metas, kit.css, the before-paint mode script;
                                            media="https://…" lets this page alone play audio
                                            from that address (the radio's, on Cloudflare),
-                                           and the head's comment says so
+                                           and the head's comment says so;
+                                           app="/…/x.webmanifest" makes the page an app of its
+                                           own (the radio's): that manifest instead of the site's,
+                                           its 180px icon for iPhones, its short name under that
+                                           icon and its theme colour
      <!--@mast current="classes" wa="…"-->  masthead; `current` marks the nav item,
                                            `wa` finishes "I'd like to ask about …"
      <!--@foot-->                          footer
@@ -234,15 +238,41 @@ function mediaFrom(f, m){
   return ' ' + m;
 }
 
+/* a page that is also an app of its own (the radio, added to a phone's home screen): a manifest
+   in this repo and nothing else, with the fields an app needs and a 180px icon that exists */
+function appFrom(f, a){
+  if (!a) return null;
+  if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+)*\.webmanifest$/.test(a)) throw new Error(`${f}: app="${a}" is not a .webmanifest in this site`);
+  let m;
+  try { m = JSON.parse(fs.readFileSync(path.join(ROOT, a), 'utf8')); }
+  catch (e) { throw new Error(`${f}: app="${a}" could not be read as a manifest (${e.message})`); }
+  for (const k of ['name', 'short_name', 'start_url', 'scope'])
+    if (typeof m[k] !== 'string' || !m[k].trim()) throw new Error(`${f}: ${a} has no ${k}`);
+  const icon = (Array.isArray(m.icons) ? m.icons : []).find(i => i && i.sizes === '180x180');
+  if (!icon || !/^\/[A-Za-z0-9._\/-]+\.png$/.test(icon.src || '') || icon.src.includes('..') || !fs.existsSync(path.join(ROOT, icon.src)))
+    throw new Error(`${f}: ${a} needs a 180x180 PNG icon whose file exists`);
+  if (typeof m.theme_color !== 'string' || !/^#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?$/.test(m.theme_color))
+    throw new Error(`${f}: ${a} needs a theme_color such as #0C1322`);
+  return { href:a, icon:icon.src, title:m.short_name, theme:m.theme_color };
+}
+const SITE_MANIFEST = '<link rel="manifest" href="/site.webmanifest">';
+const SITE_TOUCH_ICON = '<link rel="apple-touch-icon" href="/Assets/Brand/apple-touch-icon-180.png">';
+
 function page(f, live){
   const name = f.replace(/\.html$/, '');
   const metaFile = path.join(PART, 'meta', name + '.html');
   let h = fs.readFileSync(path.join(SRC, f), 'utf8');
-  const media = mediaFrom(f, attrs((h.match(/<!--@head([^>]*)-->/) || [])[1] || '').media);
+  const head = attrs((h.match(/<!--@head([^>]*)-->/) || [])[1] || '');
+  const media = mediaFrom(f, head.media), app = appFrom(f, head.app);
+  const appHead = app && {
+    manifest:`<link rel="manifest" href="${esc(app.href)}">`,
+    icon:`<link rel="apple-touch-icon" href="${esc(app.icon)}">\n<meta name="apple-mobile-web-app-title" content="${esc(app.title)}">\n<meta name="theme-color" content="${esc(app.theme)}">` };
   h = h.replace(/<!--@head([^>]*)-->/, (_, a) => part('head.html')
           .replace('{{title}}', esc(attrs(a).title || 'Shaheedi Bunga'))
           .replace("media-src 'self'", "media-src 'self'" + media)
           .replace('(see /privacy/); this says so', m => media ? `(see /privacy/), except this page's sound, which comes from${media}; this says so` : m)
+          .replace(SITE_MANIFEST, m => app ? appHead.manifest : m)
+          .replace(SITE_TOUCH_ICON, m => app ? appHead.icon : m)
           .replace('{{robots}}', live ? '' : '<meta name="robots" content="noindex">\n')
           .replace('{{meta}}', live && fs.existsSync(metaFile) ? fs.readFileSync(metaFile, 'utf8') + jsonld(name) : ''))
        .replace(/<!--@mast([^>]*)-->/, (_, a) => mast(attrs(a)))
@@ -259,6 +289,9 @@ function page(f, live){
     throw new Error(`${f}: media="${media.trim()}" did not reach the page's Content-Security-Policy`);
   if (media && !h.includes(`except this page's sound, which comes from${media};`))
     throw new Error(`${f}: the comment above the Content-Security-Policy no longer says where this page's sound comes from`);
+  /* and a page that asked to be an app must get all of it, never the site's manifest beside its own */
+  if (app && (!h.includes(appHead.manifest) || !h.includes(appHead.icon) || h.includes(SITE_MANIFEST) || h.includes(SITE_TOUCH_ICON)))
+    throw new Error(`${f}: app="${app.href}" did not reach the page's head (partials/head.html no longer has the site's manifest and icon lines?)`);
   const left = h.match(/<!--@\w+/);
   if (left) throw new Error(`${f}: ${left[0]} was not filled in`);
   h = responsive(h, name);
