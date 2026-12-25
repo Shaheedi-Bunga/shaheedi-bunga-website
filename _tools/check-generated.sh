@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 PATHS=("index.html" "404.html" "sikhi-calendar/index.html" "Mockup/_Redesign_Inner" "kit" "new"
        "classes/index.html" "santhiya/index.html" "saaj/dilruba/index.html" "akhara/archery/index.html"
        "library/read" "camps/index.html" "about/index.html" "donate/index.html" "contact/index.html" "gallery/index.html"
-       "resources/index.html" "library/index.html" "tabla/index.html" "katha/index.html" "itihaas/index.html" "safeguarding/index.html" "privacy/index.html")
+       "resources/index.html" "library/index.html" "tabla/index.html" "katha/index.html" "itihaas/index.html" "safeguarding/index.html" "privacy/index.html" "radio/index.html")
 fail=0
 
 # Refuse to run over someone else's work in progress. More than one session
@@ -64,6 +64,30 @@ for f in "${PATHS[@]}"; do
   fi
 done
 
+# The radio page may play audio only from the address its @head media= names (build.js puts
+# it in the page's Content-Security-Policy). A published schedule.json whose audio is
+# anywhere else (the day built on a Mac with --dev, a mistyped address, a page built without
+# media=) gives a radio that cannot play a note. Checked once the schedule is committed.
+radio_fail=0
+if git ls-files --error-unmatch radio/data/schedule.json >/dev/null 2>&1; then
+  echo
+  echo "== the radio's schedule against the radio page's media-src =="
+  if python3 -I - <<'PY'
+import json, re, sys
+a = json.load(open("radio/data/schedule.json")).get("audio", "")
+csp = re.search(r"media-src([^;\"]*)", open("radio/index.html").read())
+srcs = csp.group(1).split() if csp else []
+m = re.match(r"(https://[a-z0-9.-]+)/", a)
+ok = bool(m) and a.endswith("/") and any(s == m.group(1) or (s.endswith("/") and a.startswith(s)) for s in srcs)
+if ok:
+    print("  radio/data/schedule.json  audio %s is allowed by radio/index.html" % a)
+sys.exit(0 if ok else "  radio/data/schedule.json  audio %r is NOT allowed by radio/index.html (media-src %s).\n"
+         "  Build the Cloudflare day (radio-plan/mvp/schedule.py --audio https://.../a/) and give\n"
+         "  src/radio.html's @head the same address as media=, then rebuild." % (a, " ".join(srcs)))
+PY
+  then :; else radio_fail=1; fi
+fi
+
 if [ "$fail" = "1" ]; then
   cat <<'MSG'
 
@@ -84,6 +108,8 @@ why this check exists.
 MSG
   exit 1
 fi
+
+[ "$radio_fail" = "1" ] && exit 1
 
 echo
 echo "  all generated files match their generators"

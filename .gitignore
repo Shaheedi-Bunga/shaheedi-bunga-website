@@ -59,3 +59,7 @@ Content_Drafts/instagram-findings.md
 
 # local Claude Code skills (third-party, not published)
 .claude/
+
+# the radio's test day and its audio (radio-plan/mvp/schedule.py --dev): for this Mac only,
+# and this repo is served whole
+radio/dev-audio/
