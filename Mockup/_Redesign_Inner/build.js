@@ -59,7 +59,8 @@ const ROUTES = { classes:'classes', santhiya:'santhiya', kirtan:'saaj/dilruba', 
   camps:'camps', about:'about', donate:'donate', contact:'contact', gallery:'gallery',
   resources:'resources', library:'library', safeguarding:'safeguarding', privacy:'privacy', events:'events',
   tabla:'tabla', katha:'katha', itihaas:'itihaas',   /* the three published 2026-10-29 */
-  beyond:'beyond', press:'press' };
+  beyond:'beyond', press:'press',
+  radio:'radio' };   /* a placeholder (2026-12-23): noindex, and in neither the nav nor the sitemap until it launches */
 
 /* pages that live on the site but are not built here: the calendar is the
    calendar app's page, fitted by _tools/fit-calendar.py */

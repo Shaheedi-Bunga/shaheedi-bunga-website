@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the site loads everything from itself and sends nothing anywhere (see /privacy/), except this page's sound, which comes from https://sb-radio.shaheedibunga-com.workers.dev/a/; this says so to the browser.
+     Inline script and style stay allowed: every page carries its own. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' https://sb-radio.shaheedibunga-com.workers.dev/a/; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Shaheedi Bunga Radio · Shaheedi Bunga</title>
+<!-- not launched: when the radio goes live, replace this noindex with a description and share tags (as on the other pages), add /radio/ to sitemap.xml, and link "Shaheedi Bunga Radio" in the Privacy page's radio section to /radio/ -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.shaheedibunga.com/radio/">
+<link rel="icon" href="/Assets/Brand/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/Assets/Brand/apple-touch-icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/lib/fonts.css">
+<link rel="stylesheet" href="/kit/kit.css">
+<!-- before paint: light unless this viewer chose dark (or ?mood= asks), so
+     there is never a flash of the wrong mode -->
+<script>(function(){var m=(/[?&]mood=(light|dark)/.exec(location.search)||[])[1];
+  if(!m){try{m=localStorage.getItem("sb-mood");}catch(e){}}
+  document.documentElement.dataset.mood=m==="dark"?"dark":"light";})();</script>
+
+<style>
+/* Shaheedi Bunga Radio (phase 2, 2026-12-24): the player. Unlisted and noindex
+   (partials/meta/radio.html) until it launches, and in neither the nav nor the sitemap.
+   One day of recordings plays in order on UK time ("virtual live"): the day comes from
+   /radio/data/schedule.json, the audio from the address that file names. There is one
+   <audio> for the whole visit, so a locked phone keeps playing from one recording to the
+   next. The page sets no cookies and keeps nothing in the browser's storage; the browser may
+   cache the sound like any other file (the Privacy page says so). */
+.hx{ --ink:var(--navy); --muted:var(--navy-70); --gold:var(--gold-text); --night:#070E1E; }
+html[data-mood="dark"] .hx{ --ink:#F3EEE2; --muted:rgba(243,238,226,.74); --gold:#EBCD88; }
+.hx .k{font:11px/1.4 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0}
+.hx.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:40px;align-content:center;min-height:min(78svh,760px);padding-block:112px 72px;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px));border-top:1px solid var(--line);overflow:clip}
+.hx.hero.night{background:radial-gradient(90% 70% at 70% 40%,#13203A,var(--night));color:#F3EEE2;--muted:rgba(243,238,226,.74);--gold:#EBCD88;--line:rgba(243,238,226,.14);--focus:#EBCD88}
+.hx .copy{min-width:0;max-width:760px}
+.hx .copy h1{font:500 clamp(46px,6.8vw,104px)/.98 var(--display);margin:14px 0 0}
+.hx .copy h1 em{font-style:italic;color:var(--gold)}
+.hx .hxlede{color:var(--muted);max-width:46ch;margin:18px 0 0;font-size:clamp(16px,1.3vw,19px)}
+@media(min-width:960px){ .hx.hero{grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:center;gap:56px} }
+
+/* the clock beside the eyebrow: a dot that breathes while the radio plays */
+.onair{display:inline-flex;align-items:center;gap:.7em}
+.onair i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}
+.playing .onair i{background:#F08A4B;opacity:1;animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){ .playing .onair i{animation:none} }
+
+/* the player: one card on the night ground */
+.player{min-width:0;border:1px solid var(--line);border-radius:8px;background:rgba(243,238,226,.045);padding:clamp(18px,2.4vw,28px)}
+.p-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.play{width:76px;height:76px;border-radius:50%;border:0;background:#EBCD88;color:#0B1731;display:grid;place-items:center;cursor:pointer;transition:transform .25s var(--ease-out),background .3s}
+.play:hover{background:#F3DCA4}
+.play:active{transform:scale(.96)}
+.play[disabled]{opacity:.45;cursor:default}
+.play svg{width:28px;height:28px;fill:currentColor}
+.play .i-stop{display:none}
+.playing .play .i-play{display:none}
+.playing .play .i-stop{display:block}
+.now-title{font:500 clamp(24px,2.3vw,34px)/1.08 var(--display);font-variant-numeric:lining-nums;margin:8px 0 0;overflow-wrap:anywhere}
+.bar{height:3px;border-radius:2px;background:rgba(243,238,226,.14);margin:20px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#EBCD88;transform-origin:left}
+.times{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:12px/1.5 var(--mono);letter-spacing:.06em;color:var(--muted);margin:0}
+.status{min-height:1.5em;font:12px/1.5 var(--mono);letter-spacing:.06em;color:#EBCD88;margin:12px 0 0}
+.status button{font:inherit;color:inherit;background:none;border:1px solid rgba(235,205,136,.5);border-radius:100px;padding:3px 12px;margin-left:8px;cursor:pointer}
+.links{margin:6px 0 0;font:12px/1.5 var(--mono);letter-spacing:.06em}
+.links a{color:#EBCD88;text-decoration:none;border-bottom:1px solid rgba(235,205,136,.4)}
+.links a:hover{border-bottom-color:#EBCD88}
+.p-next{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:baseline}
+.p-next p{margin:0}
+.p-next .nx{color:var(--muted);font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.p-next .nx b{display:block;color:#F3EEE2;font-weight:500}
+.nojs{color:var(--muted);max-width:46ch;margin:18px 0 0;font-size:clamp(16px,1.3vw,19px)}
+.nojs a{color:#EBCD88}
+
+/* today on the radio */
+.today{padding:calc(var(--u)*6) 0 0}
+.t-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.t-head h2, .how h2{font:500 max(32px,calc(var(--u)*3.6))/1 var(--display);margin:0;letter-spacing:-.01em}
+.t-head p{margin:8px 0 0;color:var(--navy-70);max-width:56ch}
+.tz[hidden]{display:none}
+.tz{display:inline-flex;border:1px solid var(--line);border-radius:100px;padding:3px}
+.tz button{font:11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--navy-70);background:none;border:0;border-radius:100px;padding:9px 14px;cursor:pointer}
+.tz button[aria-pressed="true"]{background:var(--panel);color:var(--panel-ink)}
+.runs{list-style:none;margin:calc(var(--u)*3) 0 0;padding:0;border-top:1px solid var(--line)}
+.runs > li{border-bottom:1px solid var(--line)}
+.runs summary{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 20px;align-items:baseline;padding:16px 0;cursor:pointer;list-style:none}
+.runs summary::-webkit-details-marker{display:none}
+.runs .at{font:13px/1.6 var(--mono);letter-spacing:.04em;color:var(--navy-70)}
+.runs .nm{font:500 max(22px,calc(var(--u)*1.9))/1.1 var(--display);font-variant-numeric:lining-nums}
+.runs .ab{grid-column:2;color:var(--navy-70);font-size:15px;line-height:1.45}
+.runs .tag{grid-row:1;grid-column:3;font:11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-text);white-space:nowrap}
+.runs .tag::after{content:"+";display:inline-block;margin-left:10px;font-size:14px;transition:transform .3s}
+.runs details[open] .tag::after{transform:rotate(45deg)}
+.runs li.on > details > summary .nm{color:var(--gold-text)}
+.runs li.on > details > summary{box-shadow:inset 3px 0 0 var(--gold);padding-left:14px;margin-left:-14px}
+.recs{list-style:none;margin:0 0 16px;padding:0 0 0 92px}
+.recs li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px;line-height:1.45;color:var(--navy-70)}
+.recs li .at{font-size:12px}
+.recs li.on{color:var(--navy)}
+.recs li.on .ti::after{content:"On now";font:10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-text);margin-left:10px;white-space:nowrap}
+.load-err{color:var(--navy-70)}
+.load-err button{font:11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-text);background:none;border:1px solid var(--line);border-radius:100px;padding:9px 14px;cursor:pointer;margin-left:8px}
+
+.how{margin:calc(var(--u)*7) 0 calc(var(--u)*10);max-width:62ch}
+.how p{color:var(--navy-70);font-size:max(17px,calc(var(--u)*1.15));margin:1em 0 0}
+.how a{color:var(--gold-text)}
+@media(max-width:600px){
+  .play{width:64px;height:64px}
+  .runs summary{grid-template-columns:56px minmax(0,1fr);gap:2px 14px}
+  .runs .ab{grid-row:2}
+  .runs .tag{grid-row:3;grid-column:2;margin-top:8px}
+  .recs{padding-left:0}
+  .recs li{grid-template-columns:56px minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <a class="brand" href="/" aria-label="Shaheedi Bunga, home"><img src="/kit/img/gurmat-vidyala-84.png" alt="" width="40" height="40" srcset="/kit/img/webp/gurmat-vidyala-84-84.webp">
+    <span><b>Shaheedi Bunga</b><i>Gurmat Vidyala</i></span></a>
+  <nav aria-label="Main" id="site-nav"><div class="vid"><button class="vid-btn" type="button" aria-expanded="false" aria-controls="vid-panel">Vidyale<i aria-hidden="true"></i></button><div class="vid-panel" id="vid-panel"><div class="vid-grid"><a class="vid-item" href="/santhiya/"><span class="vid-gur" lang="pa">ਸੰਥਿਆ ਵਿਦਿਆਲਾ</span><b>Santhiya</b><small>Reading sudh Gurbani</small></a><a class="vid-item" href="/saaj/dilruba/"><span class="vid-gur" lang="pa">ਕੀਰਤਨ ਵਿਦਿਆਲਾ</span><b>Kirtan</b><small>Tanti Saaj and Raag</small></a><a class="vid-item" href="/akhara/archery/"><span class="vid-gur" lang="pa">ਤੀਰ ਅੰਦਾਜ਼ੀ</span><b>Archery Akhara</b><small>Traditional archery</small></a><a class="vid-item" href="/tabla/"><span class="vid-gur" lang="pa">ਤਬਲਾ ਤੇ ਜੋੜੀ</span><b>Tabla &amp; Jori</b><small>Locally and online</small></a><a class="vid-item" href="/katha/"><span class="vid-gur" lang="pa">ਕਥਾ ਵਿਦਿਆਲਾ</span><b>Katha</b><small>Explaining Gurbani to a Sangat</small></a><a class="vid-item" href="/itihaas/"><span class="vid-gur" lang="pa">ਇਤਿਹਾਸ ਵਿਦਿਆਲਾ</span><b>Itihaas</b><small>Sikh history</small></a></div><div class="vid-foot"><a href="/classes/">All classes →</a><a href="/camps/">Camps →</a></div></div></div><a href="/events/">Events</a><a href="/sikhi-calendar/">Calendar</a><a href="/gallery/">Gallery</a><a href="/resources/">Resources</a><a href="/press/">Press</a><a href="/beyond/">Beyond the Vidyala</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/donate/">Donate</a></nav>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span>Menu</span><i aria-hidden="true"></i></button>
+  <a class="wa" href="https://wa.me/447394848407?text=Sat%20Sri%20Akal%20%E2%80%94%20I'd%20like%20to%20ask%20about%20the%20radio." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.6 2 2.18 6.42 2.18 11.86c0 1.74.46 3.44 1.32 4.94L2.1 22l5.34-1.4a9.8 9.8 0 0 0 4.6 1.17h.01c5.43 0 9.85-4.42 9.85-9.86 0-2.63-1.02-5.11-2.88-6.97A9.79 9.79 0 0 0 12.04 2z"/></svg>WhatsApp</a>
+</header>
+
+<main id="main">
+<section data-hero class="hx hero night" id="radio">
+  <div class="copy"><p class="k onair"><i aria-hidden="true"></i><span>Live · UK time <span id="clock">--:--</span></span></p>
+    <h1>Shaheedi Bunga <em>Radio.</em></h1>
+    <p class="hxlede">Katha, Kirtan and Gurmat Vichar from our own recordings, playing day and night on UK time.</p>
+    <noscript><p class="nojs">The radio needs JavaScript to play. Every recording is also on our YouTube channels, <a href="https://www.youtube.com/@shaheedibunga">@shaheedibunga</a> and Leicester Sangat.</p></noscript></div>
+  <div class="player" id="player" role="region" aria-label="Radio player" hidden>
+    <div class="p-top">
+      <button class="play" id="play" type="button" aria-label="Play the radio" disabled>
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+      </button>
+      <div aria-live="polite" aria-atomic="true">
+        <p class="k" id="now-slot">On now</p>
+        <p class="now-title" id="now-title">Loading today's schedule.</p>
+      </div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <p class="times"><span id="now-times"></span><span id="now-pos"></span></p>
+    <p class="status" id="status" role="status"></p>
+    <p class="links" id="links" hidden><a id="yt" href="https://www.youtube.com/@shaheedibunga" target="_blank" rel="noopener">This recording on YouTube ↗</a></p>
+    <div class="p-next"><p class="k">Up next</p><p class="nx" id="next"></p></div>
+  </div>
+</section>
+<div class="wrapx paper">
+  <section class="today" aria-labelledby="today-h">
+    <div class="t-head"><div><h2 id="today-h">Today on the radio</h2>
+      <p>Times are UK time. Open a programme to see its recordings.</p></div>
+      <div class="tz" id="tz" role="group" aria-label="Show times in" hidden>
+        <button type="button" data-tz="uk" aria-pressed="true">UK time</button>
+        <button type="button" data-tz="local" aria-pressed="false">Your time</button></div>
+    </div>
+    <ol class="runs" id="runs"></ol>
+  </section>
+  <section class="how" data-fade aria-labelledby="how-h">
+    <h2 id="how-h">How the radio works</h2>
+    <p>The radio plays one day of recordings in order on UK time, so everyone listening hears the same thing. Press play and you join wherever the day has reached.</p>
+    <p>Amritvela Kirtan begins at 3am. A recording is never cut short to keep to time, so a programme may begin a few minutes after its hour.</p>
+    <p>Every programme is from our <a href="https://www.youtube.com/@shaheedibunga" target="_blank" rel="noopener">YouTube channel</a>, cleaned so that speech is clear and every recording plays at the same volume. The link under the title opens the recording on YouTube at the moment you are hearing.</p>
+    <p id="others" hidden></p>
+  </section>
+</div>
+<audio id="audio" preload="none"></audio>
+</main>
+<footer class="foot">
+  <p class="big">Come and sit<br>with the <em>sangat.</em></p>
+  <div class="cols">
+    <div><h2>Shaheedi Bunga</h2><p style="margin:0;max-width:34ch">A Sikh education charity in Leicester. Every class is free and taught by volunteers.</p></div>
+    <div><h2>Vidyale</h2><a href="/santhiya/">Santhiya</a><a href="/saaj/dilruba/">Kirtan</a><a href="/akhara/archery/">Archery</a><a href="/classes/">All classes</a><a href="/camps/">Camps</a><a href="/events/">Events</a><a href="/sikhi-calendar/">Calendar</a></div>
+    <div><h2>Charity</h2><a href="/about/">About</a><a href="/donate/">Donate</a><a href="/gallery/">Gallery</a><a href="/resources/">Resources</a><a href="/library/">Library</a><a href="/beyond/">Beyond the Vidyala</a><a href="/press/">Press</a></div>
+    <div><h2>Contact</h2><a href="https://wa.me/447394848407" target="_blank" rel="noopener">+44 7394 848407</a><a href="mailto:gurmat@shaheedibunga.com">gurmat@shaheedibunga.com</a><a href="/safeguarding/">Safeguarding</a><a href="/privacy/">Privacy</a></div>
+  </div>
+  <div class="legal"><span>Registered charity in England &amp; Wales · 1185103</span><a href="/" style="display:inline-block;padding:4px 0">Home · the Parikrama</a></div>
+</footer>
+
+<script src="/kit/lib/gsap.min.js"></script>
+<script src="/kit/lib/ScrollTrigger.min.js"></script>
+<script src="/kit/lib/SplitText.min.js"></script>
+<script src="/kit/lib/lenis.min.js"></script>
+<script src="/kit/kit.js"></script>
+
+<script>KIT.start();</script>
+<script>
+/* The radio. Everything it needs is in /radio/data/schedule.json:
+     audio  where the files are (this site while it is tried out, Cloudflare R2 when it launches)
+     slots  the programmes of the day, with what each is
+     day    every item of the day in order: t (seconds from midnight, UK time), d (its length),
+            f (its file), k (what it is: katha, kirtan, saaz, shaan, quiet …), slot, title, yt and o
+            (its YouTube video, and where in that video the cleaned file starts)
+   The day repeats. Where you join is worked out from the clock in London, so every listener
+   hears the same thing; from then on one recording follows the next on the same <audio>. */
+(function(){
+  var UK = "Europe/London", DAY = 86400;
+  var A = document.getElementById("audio"), $ = function(id){ return document.getElementById(id); };
+  var root = $("radio"), btn = $("play"), statusEl = $("status");
+  $("player").hidden = false;            /* without JavaScript the card stays hidden and the note above says why */
+  var S = { d:null, day:[], i:-1, on:false, tries:0, off:0, tz:"uk", fetched:0, shown:-1, lagShown:false, retry:0, loading:false, sig:"", next:null };
+
+  /* the clock: seconds since midnight in London, whatever the visitor's own time zone */
+  var ukParts = new Intl.DateTimeFormat("en-GB", { timeZone:UK, hourCycle:"h23", hour:"2-digit", minute:"2-digit", second:"2-digit" });
+  function ukSec(ms){
+    var p = {}; ukParts.formatToParts(new Date(ms)).forEach(function(x){ p[x.type] = x.value; });
+    return (+p.hour % 24) * 3600 + (+p.minute) * 60 + (+p.second) + (ms % 1000) / 1000;
+  }
+  function pos(){ return ukSec(Date.now()); }
+  function wrap(x){ return ((x % DAY) + DAY + DAY / 2) % DAY - DAY / 2; }   /* a difference in seconds, folded into ±12 hours */
+  var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+  var localFmt = new Intl.DateTimeFormat(undefined, { hour:"2-digit", minute:"2-digit", hourCycle:"h23" });
+  /* a time of the day (seconds from UK midnight), as UK time or as the visitor's own */
+  function hm(t, uk){
+    if(S.tz === "local" && !uk) return localFmt.format(new Date(Date.now() + (wrap(t - pos())) * 1000));
+    t = Math.floor(((t % DAY) + DAY) % DAY); return pad(Math.floor(t / 3600)) + ":" + pad(Math.floor(t % 3600 / 60));
+  }
+  function mmss(s){ s = Math.max(0, Math.floor(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return (h ? h + ":" + pad(m) : m) + ":" + pad(s % 60); }
+
+  function at(p){                        /* the item playing at p seconds into the day */
+    var day = S.day, lo = 0, hi = day.length - 1;
+    while(lo < hi){ var mid = (lo + hi + 1) >> 1; if(day[mid].t <= p) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+  /* saaz, a whole Shaan and quiet join programmes; they are not programmes themselves */
+  var isProg = function(it){ return it.k !== "saaz" && it.k !== "shaan" && it.k !== "quiet"; };
+  function nextProg(i){ for(var n = 1; n <= S.day.length; n++){ var j = (i + n) % S.day.length; if(isProg(S.day[j])) return j; } return i; }
+  function url(it){ return new URL(S.d.audio + encodeURIComponent(it.f), location.href).href; }
+  function say(msg, act, fn){
+    statusEl.textContent = msg || "";
+    if(act){ var b = document.createElement("button"); b.type = "button"; b.textContent = act; b.addEventListener("click", fn); statusEl.appendChild(b); }
+  }
+
+  /* ── playing ── */
+  function load(i, off, fresh){
+    var it = S.day[i]; S.i = i; S.off = off > 0.5 ? off : 0; S.loading = true;
+    var u = url(it);
+    if(!fresh && !A.error && A.currentSrc.split("#")[0] === u && A.readyState >= 1){ try{ A.currentTime = S.off; }catch(e){} }
+    else { A.preload = "auto"; A.src = S.off ? u + "#t=" + S.off.toFixed(1) : u; }
+    var p = A.play();
+    if(p && p.catch) p.catch(function(e){
+      if(e && e.name === "NotAllowedError"){ S.loading = false; stop(); say("Press play to listen."); }
+    });
+    meta(it); paint();
+  }
+  function join(fresh){                  /* go to wherever the day has reached */
+    var p = pos(), i = at(p), off = p - S.day[i].t;
+    if(off > S.day[i].d - 3){ i = (i + 1) % S.day.length; off = 0; }   /* not in its last seconds */
+    S.lagShown = false; load(i, off, fresh);
+  }
+  function start(){
+    if(!S.day.length) return;
+    if(S.next){ var d = S.next; S.next = null; S.i = -1; use(d); }   /* a newer day, fetched while stopped */
+    S.on = true; S.tries = 0; clearTimeout(S.retry); root.classList.add("playing");
+    btn.setAttribute("aria-label", "Stop the radio");
+    if("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+    say(""); join();
+  }
+  function stop(){
+    S.on = false; clearTimeout(S.retry); clearTimeout(waitT); root.classList.remove("playing");
+    btn.setAttribute("aria-label", "Play the radio");
+    A.pause();
+    if("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+    paint();
+  }
+  /* one recording has ended: the next follows from its start, never a second into it. Each
+     change of file costs a fraction of a second, and those are made up in the saaz and quiet
+     between programmes: one of those starts as many seconds in as the listener is behind, and
+     a saaz they would hear less than 2 s of is left out. A recording and a whole Shaan always
+     play from their start. If the listener has fallen far behind (a phone that slept) or the
+     clock has moved, rejoin the day. */
+  A.addEventListener("ended", function(){
+    if(!S.on) return;
+    maybeRefresh();
+    if(S.next){ var d = S.next; S.next = null; S.i = -1; use(d); join(); return; }
+    var j = (S.i + 1) % S.day.length, late = wrap(pos() - S.day[j].t);
+    for(var n = 0; n < S.day.length && S.day[j].k === "saaz" && late > 0.5 && late <= 120 && late >= S.day[j].d - 2; n++){
+      j = (j + 1) % S.day.length; late = wrap(pos() - S.day[j].t);
+    }
+    if(late > 120 || late < -120){ join(); return; }
+    var k = S.day[j].k;
+    load(j, (k === "saaz" || k === "quiet") && late > 0.5 ? Math.min(late, S.day[j].d - 1) : 0);
+  });
+  A.addEventListener("loadedmetadata", function(){
+    if(S.off && Math.abs(A.currentTime - S.off) > 1){ try{ A.currentTime = S.off; }catch(e){} }
+  });
+  var waitT = 0;
+  A.addEventListener("waiting", function(){ if(S.on){ clearTimeout(waitT); waitT = setTimeout(function(){ if(S.on && A.readyState < 3) say("Loading the recording."); }, 700); } });
+  A.addEventListener("playing", function(){ clearTimeout(waitT); S.tries = 0; S.loading = false; if(!S.lagShown) say(""); });
+  /* paused from outside the page (the lock screen, headphones taken out, a phone call);
+     not the pause a browser reports while one recording gives way to the next, or after a
+     recording failed to load (Chrome sends one then; the retry below deals with it) */
+  A.addEventListener("pause", function(){ if(S.on && !A.ended && !S.loading && !A.error) stop(); });
+  A.addEventListener("play", function(){ if(!S.on && S.day.length){ start(); } });
+  /* a failed file: try it again, fresh, four times. Then, if the network is down, stop and say
+     so; if only this file will not play (missing or damaged), wait for the next item's time and
+     carry on from there, in step with everyone else, rather than stop the radio for its whole length */
+  A.addEventListener("error", function(){
+    if(!S.on || !A.getAttribute("src")) return;
+    var code = A.error ? A.error.code : 0;
+    S.loading = false; S.tries++; clearTimeout(S.retry); clearTimeout(waitT);
+    if(S.tries <= 4){ say("The recording did not load. Trying again."); S.retry = setTimeout(function(){ if(S.on) join(true); }, 1500 * S.tries); return; }
+    if(navigator.onLine === false || code === 2){ stop(); say("The radio could not play. Check your connection, then press play."); return; }
+    var n = (S.i + 1) % S.day.length;
+    say("This part of the programme can't be played just now. The radio carries on at " + hm(S.day[n].t) + ".");
+    S.retry = setTimeout(function(){ if(S.on){ S.tries = 0; join(true); } }, Math.max(1, wrap(S.day[n].t - pos())) * 1000 + 300);
+  });
+
+  /* how far behind the day the listener is; far behind, offer to catch up, very far, do it */
+  function checkLag(){
+    if(!S.on || A.paused || A.readyState < 2) return;
+    var lag = wrap(pos() - (S.day[S.i].t + A.currentTime));
+    if(Math.abs(lag) > 600){ join(); return; }
+    if(lag > 30){ S.lagShown = true; say("You are " + Math.round(lag / 60) + " min behind the radio.", "Catch up", function(){ join(); say(""); }); }
+    else if(S.lagShown){ S.lagShown = false; say(""); }
+  }
+
+  /* the lock screen and the media keys */
+  var ART = [{ src:"/Assets/Brand/icon-192.png", sizes:"192x192", type:"image/png" },
+             { src:"/Assets/Brand/gurmat-vidyala-512.png", sizes:"512x512", type:"image/png" }];
+  function meta(it){
+    if(!("mediaSession" in navigator) || !window.MediaMetadata) return;
+    var title = isProg(it) ? it.title : it.k === "saaz" ? "Saaz" + (it.title ? " · " + it.title : "") : it.k === "shaan" ? "Shaan · " + it.title : "A short pause",
+        artist = isProg(it) ? it.slot : "Next: " + S.day[nextProg(S.i)].slot + " at " + hm(S.day[nextProg(S.i)].t);
+    navigator.mediaSession.metadata = new MediaMetadata({ title:title, artist:artist, album:"Shaheedi Bunga Radio", artwork:ART });
+  }
+  if("mediaSession" in navigator){
+    var ms = navigator.mediaSession;
+    [["play", start], ["pause", stop], ["stop", stop]].forEach(function(a){ try{ ms.setActionHandler(a[0], a[1]); }catch(e){} });
+  }
+  btn.addEventListener("click", function(){ S.on ? stop() : start(); });
+  /* the YouTube link opens the video at the moment being heard; the radio stops so the two do not play together */
+  $("yt").addEventListener("click", function(){ if(S.on){ stop(); say("The radio has stopped while you watch on YouTube."); } });
+
+  /* ── what the page shows ── */
+  function paint(){
+    if(!S.day.length) return;
+    var p = pos(), live = S.on && S.i >= 0, i = live ? S.i : at(p), it = S.day[i];
+    var el = live && A.readyState >= 1 ? A.currentTime : p - it.t;
+    if(!live && el > it.d) el = it.d;
+    $("clock").textContent = hm(p, true);
+    $("bar").style.width = Math.min(100, Math.max(0, 100 * el / it.d)).toFixed(2) + "%";
+    $("now-pos").textContent = mmss(el) + " / " + mmss(it.d);
+    $("now-times").textContent = hm(it.t) + " – " + hm(it.t + it.d) + (S.tz === "uk" ? " UK" : "");
+    if(i !== S.shown){
+      S.shown = i;
+      var n = nextProg(i);
+      $("now-slot").textContent = isProg(it) ? "On now · " + it.slot : it.k === "saaz" ? "Saaz · between programmes" : it.k === "shaan" ? "Shaan · before " + S.day[n].slot : "A short pause";
+      $("now-title").textContent = isProg(it) || it.k === "shaan" ? it.title : it.k === "saaz" ? it.title || "Saaz" : "Next comes " + S.day[n].slot + ".";
+      var nx = $("next"); nx.textContent = "";
+      var b = document.createElement("b"); b.textContent = hm(S.day[n].t) + " · " + S.day[n].slot;
+      var ti = document.createElement("span"); ti.textContent = S.day[n].title;
+      nx.appendChild(b); nx.appendChild(document.createTextNode(" ")); nx.appendChild(ti);
+      $("links").hidden = !it.yt;
+      markRun(i);
+    }
+    if(it.yt) $("yt").href = "https://www.youtube.com/watch?v=" + encodeURIComponent(it.yt) + "&t=" + Math.floor((it.o || 0) + el) + "s";
+  }
+
+  /* the day as runs of one programme: Kirtan between programmes is its own run */
+  var runs = [];
+  /* recordings from another channel, credited only when the day has them */
+  function credit(){
+    var el = $("others"); el.textContent = "";
+    (S.d.others || []).forEach(function(o){
+      if(!/^https:\/\/www\.youtube\.com\//.test(o.url)) return;
+      var a = document.createElement("a"); a.href = o.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = o.name;
+      el.appendChild(document.createTextNode((el.childNodes.length ? " " : "") + o.what + " from the "));
+      el.appendChild(a); el.appendChild(document.createTextNode(" channel."));
+    });
+    el.hidden = !el.childNodes.length;
+  }
+  function build(){
+    var ol = $("runs"); ol.textContent = ""; runs = [];
+    S.day.forEach(function(it, i){
+      if(!isProg(it)){ if(runs.length) runs[runs.length - 1].items.push(i); return; }
+      var r = runs[runs.length - 1];
+      if(!r || r.name !== it.slot) runs.push(r = { name:it.slot, t:it.t, fill:true, items:[] });
+      if(!it.fill) r.fill = false;
+      r.items.push(i);
+    });
+    /* what each run is: its slot's line (the slot of that name nearest before it), or, for
+       Kirtan that only fills the time between programmes, that */
+    runs.forEach(function(r){
+      var best = null;
+      (S.d.slots || []).forEach(function(s){ if(s.name === r.name && (!best || s.h * 3600 <= r.t + 900)) best = s; });
+      r.about = r.fill ? "Short Kirtan between programmes" : best ? best.about : "";
+    });
+    runs.forEach(function(r, ri){
+      var li = document.createElement("li"), det = document.createElement("details"), sum = document.createElement("summary");
+      var first = S.day[r.items[0]];
+      sum.innerHTML = '<span class="at"></span><span class="nm"></span><span class="tag"></span><span class="ab"></span>';
+      sum.children[0].textContent = hm(first.t); sum.children[1].textContent = r.name;
+      var progs = r.items.filter(function(j){ return isProg(S.day[j]); }).length;
+      sum.children[2].textContent = progs === 1 ? "1 recording" : progs + " recordings";
+      sum.children[3].textContent = r.about;
+      var rec = document.createElement("ol"); rec.className = "recs";
+      r.items.forEach(function(j){
+        var it = S.day[j]; if(!isProg(it)) return;
+        var x = document.createElement("li"); x.dataset.i = j;
+        x.innerHTML = '<span class="at"></span><span class="ti"></span>';
+        x.children[0].textContent = hm(it.t); x.children[1].textContent = it.title;
+        rec.appendChild(x);
+      });
+      det.appendChild(sum); det.appendChild(rec); li.appendChild(det); li.dataset.run = ri; ol.appendChild(li);
+      r.li = li;
+    });
+    S.shown = -1; S.opened = false; paint();
+  }
+  $("runs").addEventListener("toggle", function(){ if(window.ScrollTrigger) ScrollTrigger.refresh(); }, true);
+  function markRun(i){
+    runs.forEach(function(r){
+      var on = r.items.indexOf(i) >= 0;
+      r.li.classList.toggle("on", on);
+      if(on) r.li.setAttribute("aria-current", "true"); else r.li.removeAttribute("aria-current");
+      if(on && !S.opened){ r.li.firstChild.open = true; S.opened = true; }
+      r.li.querySelectorAll(".recs li").forEach(function(x){ x.classList.toggle("on", +x.dataset.i === i); });
+    });
+  }
+  function retime(){                     /* the times again, after a change of UK / your time */
+    runs.forEach(function(r){
+      r.li.querySelector("summary .at").textContent = hm(S.day[r.items[0]].t);
+      r.li.querySelectorAll(".recs li").forEach(function(x){ x.firstChild.textContent = hm(S.day[+x.dataset.i].t); });
+    });
+    S.shown = -1; paint();
+  }
+  /* UK time or the visitor's own, offered only when the two differ */
+  (function(){
+    var d = new Date(), mine = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    if(Math.abs(wrap(mine - Math.floor(ukSec(d.getTime())))) < 60) return;
+    var tz = $("tz"); tz.hidden = false;
+    tz.addEventListener("click", function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      S.tz = b.dataset.tz;
+      tz.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", x === b); });
+      document.querySelector(".t-head p").textContent = S.tz === "uk" ? "Times are UK time. Open a programme to see its recordings."
+        : "Times are your own. Open a programme to see its recordings.";
+      retime();
+    });
+  })();
+
+  /* ── the schedule ── */
+  /* a day is told apart from another by the whole of what it says */
+  function sigOf(d){ return JSON.stringify(d); }
+  function use(d){
+    if(!valid(d)) throw new Error("schedule");
+    var sig = sigOf(d);
+    S.d = d; S.day = d.day; S.fetched = Date.now(); btn.disabled = false;
+    if(sig !== S.sig){ S.sig = sig; build(); credit(); if(window.ScrollTrigger) ScrollTrigger.refresh(); }
+  }
+  function fetchDay(){
+    return fetch("/radio/data/schedule.json", { cache:"no-cache" }).then(function(r){
+      if(!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  /* a new day's schedule is written each night: one already playing picks it up between recordings */
+  function valid(d){ return !!d && Array.isArray(d.day) && d.day.length > 0 && typeof d.audio === "string"; }
+  /* a newer day waits in S.next until the recording playing ends (the ended handler switches
+     to it); when the radio is off it is shown at once. The same day again changes nothing:
+     switching to it would rejoin the day and cut the start of the next recording */
+  function maybeRefresh(){
+    if(Date.now() - S.fetched < 30 * 60 * 1000) return;
+    S.fetched = Date.now();
+    fetchDay().then(function(d){
+      if(!valid(d)) return;
+      if(sigOf(d) === S.sig){ S.next = null; return; }
+      if(S.on){ S.next = d; } else { S.next = null; S.i = -1; use(d); }
+    }).catch(function(){});
+  }
+  function first(){
+    fetchDay().then(use).catch(function(){
+      $("now-title").textContent = "Today's schedule did not load.";
+      var p = $("runs"); p.innerHTML = '<li class="load-err">The schedule did not load. <button type="button">Try again</button></li>';
+      p.querySelector("button").addEventListener("click", function(){ p.textContent = ""; $("now-title").textContent = "Loading today's schedule."; first(); });
+    });
+  }
+  first();
+  setInterval(function(){ paint(); checkLag(); }, 1000);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ maybeRefresh(); paint(); } });
+})();
+</script>
+</body>
+</html>
