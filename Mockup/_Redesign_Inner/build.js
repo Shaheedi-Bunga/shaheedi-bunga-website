@@ -1,7 +1,10 @@
 /* Builds the inner pages: src/<name>.html → the live site, filling in the
    parts every page shares so they cannot drift apart.
 
-     <!--@head title="…"-->               doctype, metas, kit.css, the before-paint mode script
+     <!--@head title="…"-->               doctype, metas, kit.css, the before-paint mode script;
+                                           media="https://…" lets this page alone play audio
+                                           from that address (the radio's, on Cloudflare),
+                                           and the head's comment says so
      <!--@mast current="classes" wa="…"-->  masthead; `current` marks the nav item,
                                            `wa` finishes "I'd like to ask about …"
      <!--@foot-->                          footer
@@ -222,12 +225,23 @@ function jsonld(name){
     ...(e.img ? { image:SITE + '/kit/' + e.img } : {}), organizer:{ '@id':SITE + '/#charity' }, isAccessibleForFree:true }))] });
 }
 
+/* one more place a page may play audio from: an https address and nothing else, so that
+   the page's own text can never widen its Content-Security-Policy further */
+function mediaFrom(f, m){
+  if (!m) return '';
+  if (!/^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9._\/-]*)?$/.test(m)) throw new Error(`${f}: media="${m}" is not an https address`);
+  return ' ' + m;
+}
+
 function page(f, live){
   const name = f.replace(/\.html$/, '');
   const metaFile = path.join(PART, 'meta', name + '.html');
   let h = fs.readFileSync(path.join(SRC, f), 'utf8');
+  const media = mediaFrom(f, attrs((h.match(/<!--@head([^>]*)-->/) || [])[1] || '').media);
   h = h.replace(/<!--@head([^>]*)-->/, (_, a) => part('head.html')
           .replace('{{title}}', esc(attrs(a).title || 'Shaheedi Bunga'))
+          .replace("media-src 'self'", "media-src 'self'" + media)
+          .replace('(see /privacy/); this says so', m => media ? `(see /privacy/), except this page's sound, which comes from${media}; this says so` : m)
           .replace('{{robots}}', live ? '' : '<meta name="robots" content="noindex">\n')
           .replace('{{meta}}', live && fs.existsSync(metaFile) ? fs.readFileSync(metaFile, 'utf8') + jsonld(name) : ''))
        .replace(/<!--@mast([^>]*)-->/, (_, a) => mast(attrs(a)))
@@ -238,6 +252,12 @@ function page(f, live){
        .replace(/<!--@gallery-->/, () => gallery())
        .replace(/\{\{gallery-photos\}\}/g, () => String(galleryStats().photos))
        .replace(/\{\{gallery-years\}\}/g, () => String(galleryStats().years));
+  /* a page that asked for an audio address must get it: if partials/head.html ever stops
+     saying media-src 'self', the replace above would drop it without a word */
+  if (media && !h.includes("media-src 'self'" + media + ';'))
+    throw new Error(`${f}: media="${media.trim()}" did not reach the page's Content-Security-Policy`);
+  if (media && !h.includes(`except this page's sound, which comes from${media};`))
+    throw new Error(`${f}: the comment above the Content-Security-Policy no longer says where this page's sound comes from`);
   const left = h.match(/<!--@\w+/);
   if (left) throw new Error(`${f}: ${left[0]} was not filled in`);
   h = responsive(h, name);
