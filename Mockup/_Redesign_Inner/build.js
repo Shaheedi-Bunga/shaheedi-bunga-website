@@ -5,6 +5,9 @@
                                            media="https://…" lets this page alone play audio
                                            from that address (the radio's, on Cloudflare),
                                            and the head's comment says so;
+                                           connect="https://…" lets this page alone send to
+                                           that one address (the radio's Like and Report,
+                                           to its Worker), and the comment says so too;
                                            app="/…/x.webmanifest" makes the page an app of its
                                            own (the radio's): that manifest instead of the site's,
                                            its 180px icon for iPhones, its short name under that
@@ -238,6 +241,14 @@ function mediaFrom(f, m){
   return ' ' + m;
 }
 
+/* one address a page may send to (the radio's Like and Report): an https address with a path, and
+   nothing else, so that the page's own text can never widen connect-src further */
+function connectFrom(f, c){
+  if (!c) return '';
+  if (!/^https:\/\/[a-z0-9.-]+\/[A-Za-z0-9._\/-]+$/.test(c)) throw new Error(`${f}: connect="${c}" is not an https address with a path`);
+  return ' ' + c;
+}
+
 /* a page that is also an app of its own (the radio, added to a phone's home screen): a manifest
    in this repo and nothing else, with the fields an app needs and a 180px icon that exists */
 function appFrom(f, a){
@@ -263,14 +274,15 @@ function page(f, live){
   const metaFile = path.join(PART, 'meta', name + '.html');
   let h = fs.readFileSync(path.join(SRC, f), 'utf8');
   const head = attrs((h.match(/<!--@head([^>]*)-->/) || [])[1] || '');
-  const media = mediaFrom(f, head.media), app = appFrom(f, head.app);
+  const media = mediaFrom(f, head.media), connect = connectFrom(f, head.connect), app = appFrom(f, head.app);
   const appHead = app && {
     manifest:`<link rel="manifest" href="${esc(app.href)}">`,
     icon:`<link rel="apple-touch-icon" href="${esc(app.icon)}">\n<meta name="apple-mobile-web-app-title" content="${esc(app.title)}">\n<meta name="theme-color" content="${esc(app.theme)}">` };
   h = h.replace(/<!--@head([^>]*)-->/, (_, a) => part('head.html')
           .replace('{{title}}', esc(attrs(a).title || 'Shaheedi Bunga'))
           .replace("media-src 'self'", "media-src 'self'" + media)
-          .replace('(see /privacy/); this says so', m => media ? `(see /privacy/), except this page's sound, which comes from${media}; this says so` : m)
+          .replace("connect-src 'self'", "connect-src 'self'" + connect)
+          .replace('(see /privacy/); this says so', m => media ? `(see /privacy/), except this page's sound, which comes from${media}${connect ? `, and its Like and Report, which go to${connect}` : ''}; this says so` : m)
           .replace(SITE_MANIFEST, m => app ? appHead.manifest : m)
           .replace(SITE_TOUCH_ICON, m => app ? appHead.icon : m)
           .replace('{{robots}}', live ? '' : '<meta name="robots" content="noindex">\n')
@@ -287,7 +299,10 @@ function page(f, live){
      saying media-src 'self', the replace above would drop it without a word */
   if (media && !h.includes("media-src 'self'" + media + ';'))
     throw new Error(`${f}: media="${media.trim()}" did not reach the page's Content-Security-Policy`);
-  if (media && !h.includes(`except this page's sound, which comes from${media};`))
+  if (connect && !h.includes("connect-src 'self'" + connect + ';'))
+    throw new Error(`${f}: connect="${connect.trim()}" did not reach the page's Content-Security-Policy`);
+  if (connect && !media) throw new Error(`${f}: connect= is only for the radio, beside its media=`);
+  if (media && !h.includes(`except this page's sound, which comes from${media}${connect ? `, and its Like and Report, which go to${connect}` : ''};`))
     throw new Error(`${f}: the comment above the Content-Security-Policy no longer says where this page's sound comes from`);
   /* and a page that asked to be an app must get all of it, never the site's manifest beside its own */
   if (app && (!h.includes(appHead.manifest) || !h.includes(appHead.icon) || h.includes(SITE_MANIFEST) || h.includes(SITE_TOUCH_ICON)))
