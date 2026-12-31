@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- the site loads everything from itself and sends nothing anywhere (see /privacy/), except this page's sound, which comes from https://sb-radio.shaheedibunga-com.workers.dev/a/; this says so to the browser.
+<!-- the site loads everything from itself and sends nothing anywhere (see /privacy/), except this page's sound, which comes from https://sb-radio.shaheedibunga-com.workers.dev/a/, and its Like and Report, which go to https://sb-radio.shaheedibunga-com.workers.dev/f; this says so to the browser.
      Inline script and style stay allowed: every page carries its own. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' https://sb-radio.shaheedibunga-com.workers.dev/a/; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' https://sb-radio.shaheedibunga-com.workers.dev/a/; font-src 'self'; connect-src 'self' https://sb-radio.shaheedibunga-com.workers.dev/f; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Shaheedi Bunga Radio · Shaheedi Bunga</title>
 <!-- not launched: when the radio goes live, replace this noindex with a description and share tags (as on the other pages), add /radio/ to sitemap.xml, and link "Shaheedi Bunga Radio" in the Privacy page's radio section to /radio/ -->
@@ -180,6 +180,52 @@ html[data-mood="dark"] #radio{ box-shadow:inset 0 -1px 0 rgba(226,194,122,.18); 
 @media (hover:hover){ #yt:hover{ color:#FFFFFF; } #yt:hover .yt-w{ text-decoration-thickness:2px; } #yt:hover .yt-ic{ transform:translate(2px, -2px); } }
 #yt-note{ font-size:1rem; line-height:1.5rem; }
 
+/* ── Like and Report, for what is on air (sent to the radio's Worker; the Privacy page says what is kept) ── */
+.fb{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; }
+.fb[hidden]{ display:none !important; }
+.fb-btn{ display:inline-flex; align-items:center; gap:8px; min-height:44px; margin:0; padding:0 18px 0 14px;
+  border:1.5px solid rgba(226,194,122,.5); border-radius:999px; background:transparent; color:#F4EFE4; cursor:pointer;
+  font:500 1rem/1.5rem var(--body); -webkit-tap-highlight-color:transparent; transition:border-color .2s, background-color .2s; }
+.fb-btn svg{ flex:none; width:20px; height:20px; fill:none; stroke:#E2C27A; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.fb-btn[aria-pressed="true"]{ border-color:#E2C27A; background:rgba(226,194,122,.14); }
+.fb-btn[aria-pressed="true"] svg{ fill:#E2C27A; }
+@media (hover:hover){ .fb-btn:hover{ border-color:#E2C27A; } }
+.fb-msg{ flex-basis:100%; margin:0; font-size:1rem; line-height:1.5rem; color:#D2CBBD; text-align:center; }
+.fb-msg:empty{ display:none; }
+
+/* the report: a dialog on night, like the hero */
+.rep{ width:min(520px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto; padding:0; border:1px solid rgba(226,194,122,.35);
+  border-radius:24px; background:#121B2E; color:#F4EFE4; color-scheme:dark; font-family:var(--body);
+  box-shadow:0 24px 64px rgba(0,0,0,.55); overscroll-behavior:contain; }
+.rep [hidden]{ display:none !important; }
+.rep::backdrop{ background:rgba(7,14,30,.72); }
+.rep form{ display:flex; flex-direction:column; gap:20px; padding:clamp(20px, 3vw, 28px); }
+.rep h2{ margin:0; font:500 clamp(1.75rem, .6vw + 1.6rem, 2.125rem)/1.15 var(--display); letter-spacing:-.01em; }
+.rep-what{ margin:-12px 0 0; font-size:1rem; line-height:1.5rem; color:#D2CBBD; }
+.rep fieldset{ display:flex; flex-direction:column; gap:8px; margin:0; padding:0; border:0; min-width:0; }
+.rep legend{ margin-bottom:8px; padding:0; font:600 1.0625rem/1.5rem var(--body); }
+.rep-opt{ display:flex; align-items:center; gap:12px; min-height:52px; padding:0 16px; border:1.5px solid rgba(244,239,228,.2); border-radius:14px;
+  cursor:pointer; font-size:1.0625rem; line-height:1.5rem; }
+.rep-opt:has(input:checked){ border-color:#E2C27A; background:rgba(226,194,122,.12); }
+.rep-opt input{ flex:none; width:22px; height:22px; margin:0; accent-color:#E2C27A; }
+.rep-note{ display:flex; flex-direction:column; gap:8px; font:600 1.0625rem/1.5rem var(--body); }
+.rep-q span{ font-weight:400; color:#D2CBBD; }
+.rep textarea{ min-height:96px; padding:12px 14px; border:1.5px solid rgba(244,239,228,.25); border-radius:14px; resize:vertical;
+  background:#0C1322; color:#F4EFE4; font:400 1.0625rem/1.5 var(--body); }
+.rep-hint, .rep-left{ margin:0; font-size:.9375rem; line-height:1.4rem; color:#B4AEA1; }
+.rep-left{ margin-top:-12px; text-align:right; font-variant-numeric:tabular-nums; }
+.rep-err{ margin:0; font-weight:600; color:#F2B48C; }
+.rep-err:empty{ display:none; }
+.rep-btns{ display:flex; flex-wrap:wrap-reverse; justify-content:flex-end; gap:12px; }
+.rep-btns button{ min-height:52px; margin:0; padding:0 24px; border-radius:26px; cursor:pointer; font:600 1.0625rem/1.5rem var(--body); }
+.rep-send{ border:0; background:#E2C27A; color:#0C1322; }
+.rep-send:disabled{ opacity:.6; cursor:default; }
+.rep-cancel{ border:1.5px solid rgba(244,239,228,.35); background:transparent; color:#F4EFE4; }
+.rep-done{ display:flex; flex-direction:column; gap:20px; padding:clamp(20px, 3vw, 28px); }
+.rep-done p{ margin:0; font-size:1.0625rem; line-height:1.6; color:#D2CBBD; }
+.rep :is(button, input, textarea):focus-visible{ outline:3px solid #E2C27A; outline-offset:3px; box-shadow:0 0 0 3px #0C1322; }
+@media (forced-colors:active){ .rep, .fb-btn, .rep-opt{ border:1px solid CanvasText; } }
+
 /* ── Next ── */
 .rh-next{ display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:24px; border-top:1px solid rgba(226,194,122,.22); }
 #next-h{ font:600 clamp(1rem, .2vw + .9375rem, 1.125rem)/1.5 var(--body); color:#E2C27A; font-variant-numeric:lining-nums tabular-nums; }
@@ -196,6 +242,7 @@ html[data-mood="dark"] #radio{ box-shadow:inset 0 -1px 0 rgba(226,194,122,.18); 
   .rh-text, .rh-now{ align-items:flex-start; }
   #now-clock{ justify-content:flex-start; }
   #links{ align-items:flex-start; } .yt-line{ justify-content:flex-start; }
+  .fb{ justify-content:flex-start; } .fb-msg{ text-align:left; }
   .rh-next{ align-items:flex-start; }
   #see{ margin-top:12px; }
 }
@@ -401,7 +448,7 @@ html.mini-on{ scroll-padding-bottom:max(120px, var(--mini-h, 90px) + 32px); }
   .mini[data-state="tuning"] .ic-spin path{ animation:turn 1.6s linear infinite; }
 }
 @media (prefers-reduced-motion:reduce){
-  #radio *, #today *, #main .home *, #mini, #mini *{ transition:none !important; }
+  #radio *, #today *, #main .home *, #mini, #mini *, .rep *{ transition:none !important; }
   .mini, .mini.is-on{ transform:none; }
 }
 @media (forced-colors:active){
@@ -470,6 +517,11 @@ html.in-app .mast .theme{ margin-left:auto; }
         <p id="now-slot"></p>
       </div>
       <p id="now-title"><span class="np-1"></span><span class="np-2"></span></p>
+      <div class="fb" id="fb" hidden>
+        <button class="fb-btn" id="like" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.3s-7.8-4.6-7.8-10.3A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.8 2.6c0 5.7-7.8 10.3-7.8 10.3z"/></svg><span id="like-t">Like</span></button>
+        <button class="fb-btn" id="report" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 21V4.5"/><path d="M5.5 4.5h11l-2.2 4 2.2 4h-11"/></svg><span>Report</span></button>
+        <p class="fb-msg" id="fb-msg" role="status"></p>
+      </div>
       <p id="now-clock" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg><span></span></p>
       <div id="now-prog">
         <p class="now-times"><span id="now-times"></span><span id="now-pos"> · <span></span></span></p>
@@ -548,6 +600,33 @@ html.in-app .mast .theme{ margin-left:auto; }
   </div>
 </section>
 <audio id="audio" preload="none"></audio>
+<dialog class="rep" id="rep" aria-labelledby="rep-h">
+  <form id="rep-form" method="dialog" novalidate>
+    <h2 id="rep-h">Report a problem</h2>
+    <p class="rep-what" id="rep-what"></p>
+    <fieldset>
+      <legend>What’s wrong?</legend>
+      <label class="rep-opt"><input type="radio" name="k" value="sound"><span>Sound problem</span></label>
+      <label class="rep-opt"><input type="radio" name="k" value="details"><span>Wrong name or details</span></label>
+      <label class="rep-opt"><input type="radio" name="k" value="remove"><span>Shouldn’t be on the radio</span></label>
+      <label class="rep-opt"><input type="radio" name="k" value="other"><span>Something else</span></label>
+    </fieldset>
+    <label class="rep-note"><span class="rep-q">Anything to add? <span>(optional)</span></span>
+      <textarea id="rep-n" name="n" maxlength="200" rows="3" aria-describedby="rep-hint rep-left"></textarea></label>
+    <p class="rep-left" id="rep-left">200 characters left</p>
+    <p class="rep-hint" id="rep-hint">We can’t reply to a report. Please don’t write names, phone numbers or email addresses.</p>
+    <p class="rep-err" id="rep-err" role="alert"></p>
+    <div class="rep-btns">
+      <button class="rep-cancel" type="button" id="rep-cancel">Cancel</button>
+      <button class="rep-send" type="submit" id="rep-send">Send report</button>
+    </div>
+  </form>
+  <div class="rep-done" id="rep-done" hidden>
+    <h2 id="rep-done-h" tabindex="-1">Thank you</h2>
+    <p>We’ll look into it.</p>
+    <div class="rep-btns"><button class="rep-send" type="button" id="rep-close">Close</button></div>
+  </div>
+</dialog>
 </main>
 <footer class="foot">
   <p class="big">Come and sit<br>with the <em>sangat.</em></p>
@@ -949,6 +1028,7 @@ html.in-app .mast .theme{ margin-left:auto; }
     titleEl.hidden = !np1.textContent;
     progEl.hidden = w.between;
     links.hidden = !it.yt || it.k === "quiet";
+    fbShow(it);
     ytQ.hidden = !isProg(it);
     var words = ytWords(it), cut = words.lastIndexOf(" ");
     setText($("yt-text"), words.slice(0, cut)); setText($("yt-end"), words.slice(cut + 1));
@@ -1124,6 +1204,68 @@ html.in-app .mast .theme{ margin-left:auto; }
     if(window.ResizeObserver) new ResizeObserver(function(){ sizeVar("--mini-h", mini.offsetHeight + "px"); }).observe(mini);
     addEventListener("resize", watch);
   }
+
+  /* ── Like and Report: for the file being heard, and how far into it. They go to the radio's Worker
+     (the address beside the sound's, /f); nothing is kept on this device, so a Like lasts while the page is open ── */
+  var fb = $("fb"), likeB = $("like"), likeT = $("like-t"), fbMsg = $("fb-msg"), liked = {}, fbT = 0;
+  function feedUrl(){ return S.d && /^https:\/\//.test(S.d.audio) ? new URL("/f", S.d.audio).href : new URL("/f", location.href).href; }
+  function heard(){                       /* the item heard and the seconds into its file, as paint() works them out */
+    var p = pos(), live = S.on && S.i >= 0, i = live ? S.i : at(p), it = S.day[i];
+    var el = live && V.carry < 0 ? (A.readyState >= 1 && !S.loading ? A.currentTime : S.off) : p - it.t;
+    return { i:i, it:it, s:Math.max(0, Math.min(el, it.d)) };
+  }
+  function send(body){
+    return fetch(feedUrl(), { method:"POST", mode:"cors", credentials:"omit", referrerPolicy:"no-referrer", keepalive:true,
+                              headers:{ "Content-Type":"text/plain" }, body:JSON.stringify(body) })
+      .then(function(r){ if(!r.ok) throw new Error(r.status); });
+  }
+  function say(t){ clearTimeout(fbT); setText(fbMsg, t); if(t) fbT = setTimeout(function(){ setText(fbMsg, ""); }, 6000); }
+  function fbShow(it){
+    fb.hidden = !it.f || it.k === "quiet";
+    var on = !!liked[it.f];
+    setAttr(likeB, "aria-pressed", on); setText(likeT, on ? "Liked" : "Like");
+  }
+  likeB.addEventListener("click", function(){
+    if(!S.day.length) return;
+    var h = heard(), f = h.it.f, on = !liked[f];
+    liked[f] = on; fbShow(h.it);
+    say(on ? "Thank you." : "");
+    send({ f:f, s:h.s, k:on ? "like" : "unlike" }).catch(function(){
+      liked[f] = !on; if(S.day[heard().i].f === f) fbShow(h.it);
+      say("That didn’t send. Please try again.");
+    });
+  });
+  /* the report is about what was on air when Report was pressed, even if the radio moves on while it is open */
+  var rep = $("rep"), repForm = $("rep-form"), repN = $("rep-n"), repLeft = $("rep-left"), repErr = $("rep-err"), repSend = $("rep-send"),
+      repDone = $("rep-done"), repFor = null;
+  function left(){ var n = 200 - Array.from(repN.value).length; setText(repLeft, (n === 1 ? "1 character" : n + " characters") + " left"); }
+  $("report").addEventListener("click", function(){
+    if(!S.day.length || !rep.showModal) return;
+    var h = heard(), it = h.it, w = what(h.i);
+    repFor = { f:it.f, s:h.s };
+    setText($("rep-what"), "About: " + (isProg(it) ? (it.title || w.name) : joinName(it)));
+    repForm.reset(); left(); setText(repErr, ""); repSend.disabled = false;
+    repForm.hidden = false; repDone.hidden = true;
+    rep.showModal();
+  });
+  repN.addEventListener("input", left);
+  $("rep-cancel").addEventListener("click", function(){ rep.close(); });
+  $("rep-close").addEventListener("click", function(){ rep.close(); });
+  rep.addEventListener("click", function(e){ if(e.target === rep) rep.close(); });   /* a tap outside the box */
+  /* closed, focus goes back to Report (Safari never focused it on the tap), or to the disc if it has gone */
+  rep.addEventListener("close", function(){ (fb.hidden ? btn : $("report")).focus({ preventScroll:true }); });
+  repForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var k = repForm.querySelector("input[name=k]:checked");
+    if(!k){ setText(repErr, "Choose what’s wrong first."); repForm.querySelector("input[name=k]").focus(); return; }
+    var n = repN.value.trim();
+    setText(repErr, ""); repSend.disabled = true;
+    send({ f:repFor.f, s:repFor.s, k:k.value, n:n || null }).then(function(){
+      repForm.hidden = true; repDone.hidden = false; $("rep-done-h").focus();
+    }, function(){
+      repSend.disabled = false; setText(repErr, "That didn’t send. Please try again.");
+    });
+  });
 
   /* ── the schedule ── */
   /* a day is told apart from another by the whole of what it says */
